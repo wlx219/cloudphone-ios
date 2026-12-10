@@ -1,0 +1,47 @@
+name: CloudPhone
+options:
+  bundleIdPrefix: com.cloudphone
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "15.2"
+  createIntermediateGroups: true
+settings:
+  SWIFT_VERSION: "5.9"
+  TARGETED_DEVICE_FAMILY: "1,2"
+  IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+  CODE_SIGNING_ALLOWED: NO
+  CODE_SIGNING_REQUIRED: NO
+  SWIFT_OBJC_BRIDGING_HEADER: CloudPhone/CloudPhone-Bridging-Header.h
+configs:
+  Debug: debug
+  Release: release
+targets:
+  CloudPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: CloudPhone
+        excludes:
+          - "**/*.md"
+    dependencies:
+      - pod: GoogleWebRTC
+    info:
+      path: CloudPhone/Info.plist
+      properties:
+        CFBundleDisplayName: CloudPhone
+        CFBundleIdentifier: com.cloudphone.app
+        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.0"
+        UILaunchScreen: {}
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsArbitraryLoadsInWebContent: true
+        NSPhotoLibraryUsageDescription: 需要访问相册以保存截图
+        UIRequiredDeviceCapabilities:
+          - arm64
+    settings:
+      configs:
+        Debug:
+          CODE_SIGNING_ALLOWED: NO
+        Release:
+          CODE_SIGNING_ALLOWED: NO
