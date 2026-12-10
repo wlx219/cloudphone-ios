@@ -1,5 +1,5 @@
 import SwiftUI
-import GoogleWebRTC
+import WebRTC
 
 /// Metal 视频渲染视图。首帧到达时回调 onFirstFrame。
 struct VideoView: UIViewRepresentable {
@@ -58,9 +58,11 @@ final class FirstFrameRenderer: NSObject, RTCVideoRenderer {
     func renderFrame(_ frame: RTCVideoFrame?) {
         view?.renderFrame(frame)
         guard let frame = frame else { return }
-        // 读取旋转后的帧尺寸，回传给触控层用于坐标换算
-        let w = Int(frame.rotatedWidth)
-        let h = Int(frame.rotatedHeight)
+        // GoogleWebRTC 的 RTCVideoFrame 只有 width/height/rotation，
+        // 90/270 度旋转时宽高需互换，再回传给触控层用于坐标换算
+        let swapped = (frame.rotation.rawValue == 90 || frame.rotation.rawValue == 270)
+        let w = Int(swapped ? frame.height : frame.width)
+        let h = Int(swapped ? frame.width : frame.height)
         if w > 0 && h > 0 { onSize?(w, h) }
         if !firstFrameSent {
             firstFrameSent = true

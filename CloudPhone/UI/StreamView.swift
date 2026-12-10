@@ -1,5 +1,5 @@
 import SwiftUI
-import GoogleWebRTC
+import WebRTC
 
 struct StreamView: View {
     let device: Device
@@ -147,10 +147,6 @@ final class StreamViewModel: ObservableObject {
     }
 
     func disconnect() { session?.close() }
-
-    func onVideoSize(width: Int, height: Int) {
-        frameSize = CGSize(width: width, height: height)
-    }
 
     func pressHome() { _ = session?.input.press(AndroidKey.HOME) }
     func pressBack() { _ = session?.input.press(AndroidKey.BACK) }

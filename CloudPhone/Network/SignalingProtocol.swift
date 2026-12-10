@@ -29,13 +29,14 @@ enum SignalingProtocol {
                              scrcpyOptions: [String: Any],
                              resumeKey: String? = nil,
                              window: [String: Any]? = nil) -> String {
-        forward(deviceId: deviceId, payload: [
+        var payload: [String: Any] = [
             "type": "request-offer",
             "ip_preference": "auto",
-            "scrcpy_options": scrcpyOptions,
-            "projection_resume_key": resumeKey as Any,
-            "app_window": window as Any
-        ])
+            "scrcpy_options": scrcpyOptions
+        ]
+        if let resumeKey = resumeKey { payload["projection_resume_key"] = resumeKey }
+        if let window = window { payload["app_window"] = window }
+        return forward(deviceId: deviceId, payload: payload)
     }
 
     static func answer(deviceId: String, sdp: String) -> String {
@@ -167,9 +168,9 @@ enum SignalingProtocol {
     }
 
     private static func json(_ obj: [String: Any]) -> String {
-        guard let data = try? JSONSerialization.data(withJSONObject: obj, options: []),
-              let text = String(data: data, encoding: .utf8) else { return "{}" }
-        return text
+        // 这些字典全部由代码内部构造，序列化失败属于开发期错误，直接抛出而非静默返回 {}
+        let data = try! JSONSerialization.data(withJSONObject: obj, options: [])
+        return String(data: data, encoding: .utf8)!
     }
 
     private static func jsonDict(_ text: String) -> [String: Any]? {

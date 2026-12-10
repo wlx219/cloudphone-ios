@@ -53,7 +53,7 @@ Podfile                           GoogleWebRTC 依赖
 4. 编译完成后，在本次 run 页面底部 **Artifacts** 下载 `CloudPhone-unsigned-IPA`
 5. 解压得到 `CloudPhone-unsigned.ipa`（未签名、未加密）
 
-> workflow 用 `macos-14` runner + Xcode 15，全程 `CODE_SIGNING_ALLOWED=NO`，不需要任何 Apple 账号。
+> workflow 用 `macos-13` runner + Xcode 15（自动探测版本），全程 `CODE_SIGNING_ALLOWED=NO`，不需要任何 Apple 账号。
 
 ## 用全能签重签安装
 
