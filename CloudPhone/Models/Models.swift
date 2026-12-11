@@ -53,8 +53,8 @@ struct LoginResponse: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         token = try c.decode(String.self, forKey: .token)
-        username = c.decodeIfPresent(String.self, forKey: .username) ?? ""
-        role = c.decodeIfPresent(String.self, forKey: .role) ?? "user"
+        username = try c.decodeIfPresent(String.self, forKey: .username) ?? ""
+        role = try c.decodeIfPresent(String.self, forKey: .role) ?? "user"
     }
 }
 
@@ -80,13 +80,13 @@ struct UserPolicy: Codable {
     init() {}
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        forbidBitrate = c.decodeIfPresent(Bool.self, forKey: .forbidBitrate) ?? false
-        forbidFps = c.decodeIfPresent(Bool.self, forKey: .forbidFps) ?? false
-        forbidResolution = c.decodeIfPresent(Bool.self, forKey: .forbidResolution) ?? false
-        forbidAudio = c.decodeIfPresent(Bool.self, forKey: .forbidAudio) ?? false
-        forbidFilePush = c.decodeIfPresent(Bool.self, forKey: .forbidFilePush) ?? false
-        forbidTerminal = c.decodeIfPresent(Bool.self, forKey: .forbidTerminal) ?? false
-        forbidShare = c.decodeIfPresent(Bool.self, forKey: .forbidShare) ?? false
+        forbidBitrate = try c.decodeIfPresent(Bool.self, forKey: .forbidBitrate) ?? false
+        forbidFps = try c.decodeIfPresent(Bool.self, forKey: .forbidFps) ?? false
+        forbidResolution = try c.decodeIfPresent(Bool.self, forKey: .forbidResolution) ?? false
+        forbidAudio = try c.decodeIfPresent(Bool.self, forKey: .forbidAudio) ?? false
+        forbidFilePush = try c.decodeIfPresent(Bool.self, forKey: .forbidFilePush) ?? false
+        forbidTerminal = try c.decodeIfPresent(Bool.self, forKey: .forbidTerminal) ?? false
+        forbidShare = try c.decodeIfPresent(Bool.self, forKey: .forbidShare) ?? false
     }
 }
 
@@ -127,15 +127,15 @@ struct DeviceInfo: Codable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        model = c.decodeIfPresent(String.self, forKey: .model) ?? ""
-        brand = c.decodeIfPresent(String.self, forKey: .brand) ?? ""
-        androidVersion = c.decodeIfPresent(String.self, forKey: .androidVersion) ?? ""
-        cpuAbi = c.decodeIfPresent(String.self, forKey: .cpuAbi) ?? ""
-        memTotalMb = c.decodeIfPresent(Int64.self, forKey: .memTotalMb) ?? 0
-        isEmulator = c.decodeIfPresent(Bool.self, forKey: .isEmulator) ?? false
-        agentVersion = c.decodeIfPresent(String.self, forKey: .agentVersion) ?? ""
-        displays = c.decodeIfPresent([DisplayInfo].self, forKey: .displays) ?? []
-        videoCodecs = c.decodeIfPresent([String].self, forKey: .videoCodecs) ?? ["h264"]
+        model = try c.decodeIfPresent(String.self, forKey: .model) ?? ""
+        brand = try c.decodeIfPresent(String.self, forKey: .brand) ?? ""
+        androidVersion = try c.decodeIfPresent(String.self, forKey: .androidVersion) ?? ""
+        cpuAbi = try c.decodeIfPresent(String.self, forKey: .cpuAbi) ?? ""
+        memTotalMb = try c.decodeIfPresent(Int64.self, forKey: .memTotalMb) ?? 0
+        isEmulator = try c.decodeIfPresent(Bool.self, forKey: .isEmulator) ?? false
+        agentVersion = try c.decodeIfPresent(String.self, forKey: .agentVersion) ?? ""
+        displays = try c.decodeIfPresent([DisplayInfo].self, forKey: .displays) ?? []
+        videoCodecs = try c.decodeIfPresent([String].self, forKey: .videoCodecs) ?? ["h264"]
     }
 
     var primaryDisplay: DisplayInfo? { displays.first }
@@ -158,12 +158,12 @@ struct Device: Codable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.decodeIfPresent(String.self, forKey: .id) ?? ""
-        online = c.decodeIfPresent(Bool.self, forKey: .online) ?? false
-        screenState = c.decodeIfPresent(String.self, forKey: .screenState) ?? ""
-        clientCount = c.decodeIfPresent(Int.self, forKey: .clientCount) ?? 0
-        alias = c.decodeIfPresent(String.self, forKey: .alias) ?? ""
-        info = c.decodeIfPresent(DeviceInfo.self, forKey: .info) ?? DeviceInfo()
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? ""
+        online = try c.decodeIfPresent(Bool.self, forKey: .online) ?? false
+        screenState = try c.decodeIfPresent(String.self, forKey: .screenState) ?? ""
+        clientCount = try c.decodeIfPresent(Int.self, forKey: .clientCount) ?? 0
+        alias = try c.decodeIfPresent(String.self, forKey: .alias) ?? ""
+        info = try c.decodeIfPresent(DeviceInfo.self, forKey: .info) ?? DeviceInfo()
     }
 
     var displayName: String { alias.isEmpty ? id : alias }

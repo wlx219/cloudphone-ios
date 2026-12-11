@@ -186,13 +186,10 @@ final class RtcSession: NSObject {
 
         let delegateObj = PcDelegate(session: self)
         peerConnectionDelegate = delegateObj
-        guard let connection = factory.peerConnection(with: rtcConfig,
-                                                      constraints: RTCMediaConstraints(mandatoryConstraints: nil,
-                                                                                       optionalConstraints: nil),
-                                                      delegate: delegateObj) else {
-            fail("创建连接失败", retryable: true)
-            return
-        }
+        let connection = factory.peerConnection(with: rtcConfig,
+                                                constraints: RTCMediaConstraints(mandatoryConstraints: nil,
+                                                                                 optionalConstraints: nil),
+                                                delegate: delegateObj)
         pc = connection
 
         // 本端 DataChannel 必须在协商前创建
@@ -225,14 +222,12 @@ final class RtcSession: NSObject {
             self.onRemoteSet()
 
             pc.answer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { answer, error in
-                guard let self = self else { return }
                 if let error = error {
                     self.fail("创建 Answer 失败: \(error.localizedDescription)", retryable: true)
                     return
                 }
                 guard let answer = answer else { return }
                 pc.setLocalDescription(answer) { error in
-                    guard let self = self else { return }
                     if let error = error {
                         self.fail("设置本地 Answer 失败: \(error.localizedDescription)", retryable: true)
                         return
@@ -436,13 +431,19 @@ final class PcDelegate: NSObject, RTCPeerConnectionDelegate {
     func peerConnection(_ peerConnection: RTCPeerConnection,
                         didAdd rtpReceiver: RTCRtpReceiver,
                         streams: [RTCMediaStream]) {
-        session?.onTrack(rtpReceiver.track)
+        if let track = rtpReceiver.track { session?.onTrack(track) }
     }
 
     func peerConnection(_ peerConnection: RTCPeerConnection,
                         didOpen dataChannel: RTCDataChannel) {
         session?.onDataChannel(dataChannel)
     }
+
+    func peerConnection(_ peerConnection: RTCPeerConnection,
+                        didChange stateChanged: RTCSignalingState) {}
+
+    func peerConnection(_ peerConnection: RTCPeerConnection,
+                        didChange newState: RTCIceGatheringState) {}
 
     func peerConnectionShouldNegotiate(_ peerConnection: RTCPeerConnection) {}
     func peerConnection(_ peerConnection: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
