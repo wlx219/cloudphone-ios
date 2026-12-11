@@ -71,13 +71,13 @@ final class InputProtocol {
         ]))
     }
 
-    func key(_ keycode: Int, action: Int, repeat: Int = 0, meta: Int = 0) -> Bool {
+    func key(_ keycode: Int, action: Int, repeatCount: Int = 0, meta: Int = 0) -> Bool {
         if isViewOnly() { return false }
         return send(json([
             "type": "inject_keycode",
             "action": action,
             "keycode": keycode,
-            "repeat": repeat,
+            "repeat": repeatCount,
             "meta": meta
         ]))
     }
@@ -90,7 +90,7 @@ final class InputProtocol {
     /// 长按 = DOWN + 20×repeat + UP
     func longPress(_ keycode: Int) -> Bool {
         if !key(keycode, action: 0) { return false }
-        for i in 1...20 { _ = key(keycode, action: 0, repeat: i) }
+        for i in 1...20 { _ = key(keycode, action: 0, repeatCount: i) }
         return key(keycode, action: 1)
     }
 
