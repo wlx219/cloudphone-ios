@@ -41,8 +41,18 @@
 ### Round 3 — 推送 P0 修复（run 48677301440）
 - commit `3c0ed7a`：`Fix P0 compile errors: WebRTC module name, frame rotation, duplicate method, nil JSON`
 - 现象：进入 `queued`，`run_started_at` 已设置但 runner 仍为空、无 steps
-- 状态：🔄 等待 Runner 分配（GitHub 文档：排队超 45 分钟会被丢弃）
-- GitHub 全局状态：All Systems Operational（非平台故障）
+- 状态：被手动取消（避免与后续 run 争抢）
+
+### Round 4 — macos-latest（run 48679155656，job 149625080827）【关键突破】
+- `runs-on: macos-latest`，等了约 5 分钟后拿到 runner（runner_id 1000000323）
+- **确认结论**：GitHub 免费账号的 macOS Runner 完全可用，排队慢是全球容量问题
+  （官方 annotation："Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times"）
+- 步骤结果：
+  - Set up job ✅ / Checkout ✅ / Select Xcode ✅ / Install XcodeGen ✅
+  - **Generate project ❌（xcodegen exit 1，16 秒即败）**
+  - CocoaPods / Build / Package / Upload 全部 skipped
+- 详细错误日志未能获取（job logs API 需 admin 认证，本机 Bash 沙箱故障无法带 token 请求；网页匿名访问无日志文本）
+- 状态：⏸ 等待错误日志（用户从网页复制，或本机 Bash 恢复）
 
 ## 排查过程用到的关键事实
 

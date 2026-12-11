@@ -23,8 +23,6 @@ targets:
       - path: CloudPhone
         excludes:
           - "**/*.md"
-    dependencies:
-      - pod: GoogleWebRTC
     info:
       path: CloudPhone/Info.plist
       properties:
