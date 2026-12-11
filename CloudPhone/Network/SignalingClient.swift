@@ -62,13 +62,19 @@ final class SignalingClient: NSObject, URLSessionWebSocketDelegate {
         ws.resume()
 
         receiveLoop()
+        // connect 消息在 didOpenWithProtocol 回调里发送（不能用固定延迟——
+        // 蜂窝网络下 TLS 握手经常超过 0.2s，导致发送静默失败）
+    }
 
-        // 连接建立后发 connect + 启动心跳
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-            guard let self = self else { return }
-            self.send(SignalingProtocol.connect(deviceId: self.deviceId))
-            self.startPing()
+    /// WS 就绪后立即发 connect 并启动心跳
+    private func onOpened() {
+        guard let ws = webSocket else { return }
+        ws.send(.string(SignalingProtocol.connect(deviceId: deviceId))) { [weak self] error in
+            if let error = error {
+                NSLog("connect 消息发送失败: \(error.localizedDescription)")
+            }
         }
+        startPing()
     }
 
     func send(_ text: String) {
@@ -135,6 +141,7 @@ final class SignalingClient: NSObject, URLSessionWebSocketDelegate {
     func urlSession(_ session: URLSession,
                     webSocketTask: URLSessionWebSocketTask,
                     didOpenWithProtocol protocol: String?) {
+        onOpened()
         delegate?.onOpen()
     }
 

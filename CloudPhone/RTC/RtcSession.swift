@@ -8,6 +8,7 @@ enum ConnectionPhase {
     case waitingOffer
     case negotiating
     case connected
+    case videoTrack      // 已收到远端视频轨（渲染前的里程碑）
     case interrupted
     case failed(String, Bool)   // message, retryable
     case closed
@@ -53,6 +54,7 @@ final class RtcSession: NSObject {
     private var interruptTimer: Timer?
     private var firstFrameTimer: Timer?
     private var firstFrameReceived = false
+    private var trackReceived = false
     private var frameWidth = 0
     private var frameHeight = 0
 
@@ -276,9 +278,13 @@ final class RtcSession: NSObject {
             self.delegate?.onPhase(.connected)
 
             if self.firstFrameTimer == nil && !self.firstFrameReceived {
-                self.firstFrameTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: false) { [weak self] _ in
+                self.firstFrameTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: false) { [weak self] _ in
                     guard let self = self, !self.closed, !self.firstFrameReceived else { return }
-                    self.fail("已连接但没有收到画面，设备编码器可能启动失败", retryable: true)
+                    // 诊断信息：区分「没收到视频轨」和「收到轨但解不出帧」
+                    let detail = self.trackReceived
+                        ? "视频轨已到达但解码未出帧（编码器/解码器问题）"
+                        : "始终未收到视频轨（SDP 协商或转发问题）"
+                    self.fail("已连接但没有收到画面：\(detail)", retryable: true)
                 }
             }
         }
@@ -305,6 +311,8 @@ final class RtcSession: NSObject {
 
     fileprivate func onTrack(_ track: RTCMediaStreamTrack) {
         if let video = track as? RTCVideoTrack {
+            trackReceived = true
+            delegate?.onPhase(.videoTrack)
             // 主线程发通知，避免后台线程修改 SwiftUI @State
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .cloudPhoneVideoTrack, object: video)

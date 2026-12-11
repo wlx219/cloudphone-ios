@@ -166,6 +166,7 @@ extension StreamViewModel: RtcSessionDelegate {
             case .waitingOffer: statusText = "等待设备响应..."
             case .negotiating: statusText = "建立连接中..."
             case .connected: statusText = "已连接"; error = nil
+            case .videoTrack: statusText = "视频轨已到达，等待画面解码..."
             case .interrupted: statusText = "网络中断，尝试恢复..."
             case .failed(let msg, _): error = msg
             case .closed: statusText = "已断开"
