@@ -95,6 +95,36 @@ struct UserPolicy: Codable {
 struct DisplayInfo: Codable {
     let width: Int
     let height: Int
+    let streamId: String?
+    let isTouch: Bool
+
+    enum CodingKeys: String, CodingKey {
+        // 服务器返回的字段是 x_res / y_res / stream_id / is_touch
+        case width = "x_res"
+        case height = "y_res"
+        case streamId = "stream_id"
+        case isTouch = "is_touch"
+        // 兼容可能的 width/height 命名
+        case altWidth = "width"
+        case altHeight = "height"
+    }
+
+    init(width: Int, height: Int, streamId: String? = nil, isTouch: Bool = true) {
+        self.width = width
+        self.height = height
+        self.streamId = streamId
+        self.isTouch = isTouch
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        width = try c.decodeIfPresent(Int.self, forKey: .width)
+            ?? c.decodeIfPresent(Int.self, forKey: .altWidth) ?? 1080
+        height = try c.decodeIfPresent(Int.self, forKey: .height)
+            ?? c.decodeIfPresent(Int.self, forKey: .altHeight) ?? 1920
+        streamId = try c.decodeIfPresent(String.self, forKey: .streamId)
+        isTouch = try c.decodeIfPresent(Bool.self, forKey: .isTouch) ?? true
+    }
 }
 
 struct DeviceInfo: Codable {
