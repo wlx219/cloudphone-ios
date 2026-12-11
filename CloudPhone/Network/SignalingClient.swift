@@ -38,7 +38,8 @@ final class SignalingClient: NSObject, URLSessionWebSocketDelegate {
                 urlString += "&share_pwd=" + encode(pwd)
             }
         } else if let token = authToken {
-            // 注册用户：Bearer header
+            // 注册用户：官方客户端用 ?token= query 参数鉴权（header 作为双保险）
+            urlString += "?token=" + encode(token)
             headers["Authorization"] = "Bearer \(token)"
         }
 

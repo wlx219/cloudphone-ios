@@ -19,7 +19,8 @@ struct CandidateSpec {
 enum SignalingProtocol {
 
     static func connect(deviceId: String) -> String {
-        json(["message_type": "connect", "device_id": deviceId])
+        // 官方客户端 connect 同时携带 message_type 和 type 两个字段
+        json(["message_type": "connect", "type": "connect", "device_id": deviceId])
     }
 
     static func ping() -> String { "{\"type\":\"ping\"}" }
@@ -39,19 +40,18 @@ enum SignalingProtocol {
         return forward(deviceId: deviceId, payload: payload)
     }
 
+    /// 官方客户端 answer/ice-candidate 均为裸消息（WS 在 connect 时已绑定设备，无需 device_id/forward 包裹）
     static func answer(deviceId: String, sdp: String) -> String {
-        forward(deviceId: deviceId, payload: ["type": "answer", "sdp": sdp])
+        json(["type": "answer", "sdp": sdp])
     }
 
     static func candidate(deviceId: String, c: CandidateSpec) -> String {
-        forward(deviceId: deviceId, payload: [
-            "type": "ice-candidate",
-            "candidate": [
-                "candidate": c.candidate,
-                "sdpMLineIndex": c.sdpMLineIndex,
-                "sdpMid": c.sdpMid ?? "0",
-                "mid": c.sdpMid ?? "0"
-            ]
+        json(["type": "ice-candidate",
+              "candidate": [
+                  "candidate": c.candidate,
+                  "sdpMLineIndex": c.sdpMLineIndex,
+                  "sdpMid": c.sdpMid ?? "0"
+              ]
         ])
     }
 

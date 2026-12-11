@@ -39,6 +39,7 @@ final class RtcSession: NSObject {
     private var peerConnectionDelegate: PcDelegate?
 
     private var pendingCandidates: [RTCIceCandidate] = []
+    private var pendingOfferSdp: String?   // Agent 可能先于 config 推送 offer
     private var remoteDescriptionSet = false
     private var closed = false
     private var requestedCodec = "h264"
@@ -351,12 +352,23 @@ extension RtcSession: SignalingClientDelegate {
             case "config":
                 let servers = SignalingProtocol.parseIceServers(msg.payload)
                 self.createPeerConnection(iceServers: servers)
-                self.requestVideoOffer()
-                self.delegate?.onPhase(.waitingOffer)
+                if let sdp = self.pendingOfferSdp {
+                    // Agent 已经先推了 offer，立即协商
+                    self.pendingOfferSdp = nil
+                    self.handleRemoteOffer(sdp)
+                } else {
+                    self.requestVideoOffer()
+                    self.delegate?.onPhase(.waitingOffer)
+                }
 
             case "offer":
                 guard let sdp = msg.payload["sdp"] as? String, !sdp.isEmpty else { return }
-                self.handleRemoteOffer(sdp)
+                if self.pc != nil {
+                    self.handleRemoteOffer(sdp)
+                } else {
+                    // PeerConnection 还没建好（config 未到），先缓存
+                    self.pendingOfferSdp = sdp
+                }
 
             case "answer":
                 guard let sdp = msg.payload["sdp"] as? String, !sdp.isEmpty else { return }

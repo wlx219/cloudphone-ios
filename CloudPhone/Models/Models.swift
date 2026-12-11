@@ -151,7 +151,9 @@ struct Device: Codable, Identifiable {
     let info: DeviceInfo
 
     enum CodingKeys: String, CodingKey {
-        case id, online, alias, info
+        case id = "device_id"          // 服务器 REST 返回的键是 device_id
+        case online, alias
+        case info = "device_info"      // 服务器返回 device_info
         case screenState = "screen_state"
         case clientCount = "client_count"
     }
