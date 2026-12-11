@@ -30,7 +30,7 @@ targets:
         CFBundleDisplayName: CloudPhone
         CFBundleIdentifier: com.cloudphone.app
         CFBundleVersion: "1"
-        CFBundleShortVersionString: "1.6"
+        CFBundleShortVersionString: "1.7"
         UILaunchScreen: {}
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
