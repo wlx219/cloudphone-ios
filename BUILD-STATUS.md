@@ -7,11 +7,12 @@
 | Swift 源码（14 个文件） | 已写完 |
 | 工程配置（project.yml / Podfile） | 已写完 |
 | GitHub Actions 编译流程 | 已写完 |
-| 静态代码审查（两轮） | 已通过，无阻断编译错误 |
+| 静态代码审查（三轮） | 已做，第三轮发现并修复 4 个 P0 编译错误 |
 | 本地编译验证 | ❌ 未做（本环境无 macOS/Xcode） |
+| GitHub Actions 编译 | 🔄 进行中（见 `CI-ITERATION-LOG.md`） |
 | 真机运行验证 | ❌ 未做 |
 
-**诚实声明**：代码经过两轮静态审查并修复了所有已知编译问题（iOS 16 API 兼容、WebRTC SSL 初始化、factory 单例、首帧检测、线程安全、Codable 容错等），但我无法在这里真正编译和运行。首次 push 到 GitHub Actions 时**仍可能出现未预见的编译错误**，需要根据 Actions 日志迭代修复。我不会承诺一次成功。
+**诚实声明**：本环境无 macOS/Xcode，无法本地编译，只能靠 GitHub Actions 日志迭代。前两轮静态审查漏掉了几个致命问题（WebRTC 模块名、头文件前缀、frame API、方法重复声明），第三轮已修复并推送。是否还有未预见错误，以实际编译为准，我不会承诺一次成功。
 
 ## 已实现功能（MVP）
 
@@ -36,10 +37,11 @@
 ### 第 1 步：准备 GitHub
 
 二选一：
-- **方式 A**：给我一个 fine-grained PAT（只授权目标仓库 Contents + Workflows 读写）和用户名，我直接帮你把代码推上去
+- **方式 A**：给我一个 fine-grained PAT（授权目标仓库 Contents / Workflows / Actions 读写）和用户名，我直接帮你把代码推上去
 - **方式 B**：你自己建一个空仓库，把仓库 HTTPS 地址发我，我给你推送命令你自己执行
 
-> 建议用私有仓库。不要把 GitHub 密码发给我。
+> ⚠️ **仓库必须是 Public**：免费 GitHub 账号在私有仓库上跑 macOS Runner 会被直接取消（configuration not supported）。公开仓库的 macOS Runner 免费。
+> 不要把 GitHub 密码发给我，只用 Token。
 
 ### 第 2 步：触发编译
 
