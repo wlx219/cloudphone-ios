@@ -44,6 +44,9 @@ final class RtcSession: NSObject {
     private var remoteDescriptionSet = false
     private var closed = false
     private var requestedCodec = "h264"
+    private var didRequestOffer = false    // request-offer 只发一次，超时未收到 offer 再重发
+    private var offerResendCount = 0
+    private var offerResendWork: DispatchWorkItem?
 
     // DataChannels
     private var inputChannel: RTCDataChannel?
@@ -133,6 +136,9 @@ final class RtcSession: NSObject {
         if closed { return }
         closed = true
 
+        offerResendWork?.cancel()
+        offerResendWork = nil
+
         DispatchQueue.main.async { [weak self] in
             self?.connectTimeout?.invalidate()
             self?.interruptTimer?.invalidate()
@@ -204,9 +210,40 @@ final class RtcSession: NSObject {
 
     // MARK: - 请求 Offer
 
-    private func requestVideoOffer() {
+    private func sendRequestOffer() {
         let options = SignalingProtocol.scrcpyOptions(videoCodec: requestedCodec)
+        NSLog("[CP] 发送 request-offer (resend=\(offerResendCount))")
         signaling?.send(SignalingProtocol.requestOffer(deviceId: deviceId, scrcpyOptions: options))
+    }
+
+    /// 只发一次；WS 打开即发（connect 与 request-offer 同一 WS 顺序送达，服务端按序处理）
+    private func requestVideoOfferOnce() {
+        guard !didRequestOffer else { return }
+        didRequestOffer = true
+        sendRequestOffer()
+        scheduleOfferResend()
+    }
+
+    /// 强制重发（编码器回退等场景）
+    private func requestVideoOfferForce() {
+        didRequestOffer = true
+        sendRequestOffer()
+        scheduleOfferResend()
+    }
+
+    /// 保险：8s 内没收到 offer 则重发 request-offer（最多 2 次）
+    private func scheduleOfferResend() {
+        offerResendWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, !self.closed else { return }
+            guard self.offerResendCount < 2 else { return }
+            self.offerResendCount += 1
+            NSLog("[CP] 8s 未收到 offer，重发 request-offer #\(self.offerResendCount)")
+            self.sendRequestOffer()
+            self.scheduleOfferResend()
+        }
+        offerResendWork = work
+        queue.asyncAfter(deadline: .now() + 8, execute: work)
     }
 
     // MARK: - SDP 处理
@@ -350,6 +387,10 @@ extension RtcSession: SignalingClientDelegate {
 
     func onOpen() {
         delegate?.onPhase(.waitingOffer)
+        // WS 就绪后立即请求 offer，不等 config（config 只用于补充 ice_servers）
+        queue.async { [weak self] in
+            self?.requestVideoOfferOnce()
+        }
     }
 
     func onMessage(_ msg: SignalingProtocol.Inbound) {
@@ -365,11 +406,13 @@ extension RtcSession: SignalingClientDelegate {
                     self.pendingOfferSdp = nil
                     self.handleRemoteOffer(sdp)
                 } else {
-                    self.requestVideoOffer()
+                    // offer 尚未到（request-offer 已在 onOpen 发过，这里兜底）
+                    self.requestVideoOfferOnce()
                     self.delegate?.onPhase(.waitingOffer)
                 }
 
             case "offer":
+                self.offerResendWork?.cancel()
                 guard let sdp = msg.payload["sdp"] as? String, !sdp.isEmpty else { return }
                 if self.pc != nil {
                     self.handleRemoteOffer(sdp)
@@ -394,7 +437,7 @@ extension RtcSession: SignalingClientDelegate {
                 let message = msg.payload["message"] as? String ?? "未知错误"
                 if self.requestedCodec != "h264" && message.contains("encoder") {
                     self.requestedCodec = "h264"
-                    self.requestVideoOffer()
+                    self.requestVideoOfferForce()
                 } else {
                     self.fail(message, retryable: false)
                 }

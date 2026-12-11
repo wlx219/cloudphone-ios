@@ -40,18 +40,20 @@ enum SignalingProtocol {
         return forward(deviceId: deviceId, payload: payload)
     }
 
-    /// 官方客户端 answer/ice-candidate 均为裸消息（WS 在 connect 时已绑定设备，无需 device_id/forward 包裹）
+    /// 官方 Web 客户端所有业务消息均经 forward 包裹发送；
+    /// 2026-12-11 探针实测：裸 answer/ice-candidate 会被服务端静默丢弃（ICE 永远停在 new）
     static func answer(deviceId: String, sdp: String) -> String {
-        json(["type": "answer", "sdp": sdp])
+        forward(deviceId: deviceId, payload: ["type": "answer", "sdp": sdp])
     }
 
     static func candidate(deviceId: String, c: CandidateSpec) -> String {
-        json(["type": "ice-candidate",
-              "candidate": [
-                  "candidate": c.candidate,
-                  "sdpMLineIndex": c.sdpMLineIndex,
-                  "sdpMid": c.sdpMid ?? "0"
-              ]
+        forward(deviceId: deviceId, payload: [
+            "type": "ice-candidate",
+            "candidate": [
+                "candidate": c.candidate,
+                "sdpMLineIndex": c.sdpMLineIndex,
+                "sdpMid": c.sdpMid ?? "0"
+            ]
         ])
     }
 
