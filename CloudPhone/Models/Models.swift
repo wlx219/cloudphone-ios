@@ -125,6 +125,14 @@ struct DisplayInfo: Codable {
         streamId = try c.decodeIfPresent(String.self, forKey: .streamId)
         isTouch = try c.decodeIfPresent(Bool.self, forKey: .isTouch) ?? true
     }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(width, forKey: .width)
+        try c.encode(height, forKey: .height)
+        try c.encodeIfPresent(streamId, forKey: .streamId)
+        try c.encode(isTouch, forKey: .isTouch)
+    }
 }
 
 struct DeviceInfo: Codable {
